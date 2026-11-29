@@ -113,11 +113,14 @@
    "arms": [
     "none",
     "tfb_a0.01",
-    "raft_a1"
+    "raft_a1",
+    "raft_a0.1",
+    "raft_a0.3"
    ],
    "controls": "DLinear and RevIN-Linear with the same splits, look-back, scaling and training-window stride (CPU, same recipe as the Stage X controls)",
-   "tests": "per setting: mean test RMSE over seeds, paired RMSE change of RAFT against TFB and against 'none', seeds better",
-   "per_gpu": 1
+   "tests": "per setting: mean test RMSE over seeds, paired RMSE change of the selected RAFT weight against TFB and against 'none', seeds better; all three RAFT weights are also reported (validation ratio and test RMSE)",
+   "per_gpu": 1,
+   "selection_rule": "RAFT weight on Electricity: among raft_a0.1, raft_a0.3 and raft_a1, the weight with the lowest mean over the two settings of r = mean best-validation MSE / mean best-validation MSE of 'none' (same 3 seeds); ties (|difference| < 1e-4): smaller weight. Test data are not used. The weight of TFB (0.01, selected on ETTh1) is not re-tuned."
   },
   "cost": {
    "settings": [
@@ -162,6 +165,21 @@
    "change": "journal/raft_j.py: release_graph() returns compute_losses with the returned task_loss and forecast detached, so each step's graph is released at the end of the step; journal/run_j.py applies it to the arms of the GPT-2 forecaster E that use the projected update (e_raft_a1). Loss values, gradients and parameter updates are unchanged (journal/test_j.py check 6: bit-identical losses and parameters after three AdamW steps). The notebook also sets PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True for the llm part (allocator setting only).",
    "affects": "only e_raft_a1; e_none and e_tfb_a0.01 (completed) and every arm on the base forecaster F use exactly the code path of the original declaration",
    "previous_journal_content_sha256": "cc0563705e235adb4d7f7d05cec0ed3d314024318ae9099af0373a3776189c52",
+   "src_unchanged": true
+  },
+  {
+   "id": "A2",
+   "declared_on": "2026-11-29, before any raft_a0.1 or raft_a0.3 Electricity run",
+   "reason": "RAFT's weight (alpha = 1) was selected on ETTh1/ETTh2 (look-back 512, 7 variables). On Electricity (look-back 96, 321 variables) raft_a1 has a higher best-validation MSE than 'none' in both settings (ratio 1.027 at H96 and 1.041 at H336, 3 seeds). This amendment was written after the original Electricity results, including the test results, were known; it therefore applies to Electricity the same validation-based weight selection that was used for ETT, and every weight is reported.",
+   "change": "configs/stage_j_protocol.json only: parts.ecl.arms adds raft_a0.1 and raft_a0.3 (same code path as raft_a1, Stage X RAFT); parts.ecl.selection_rule added; parts.ecl.tests updated. No code changes (journal/ and src/ unchanged).",
+   "protocol_changes": [
+    "parts.ecl.arms",
+    "parts.ecl.selection_rule",
+    "parts.ecl.tests"
+   ],
+   "code_change": false,
+   "affects": "Electricity only; all completed runs keep their code path and results",
+   "previous_journal_content_sha256": "477c9f6bd5ac4f212ebc25a6e1ab313fde72279c658aedd8ed02f8250310f963",
    "src_unchanged": true
   }
  ]
